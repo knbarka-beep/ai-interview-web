@@ -6,8 +6,9 @@ import assert from "node:assert/strict";
 
 const envPath = process.argv[2];
 if (!envPath) throw new Error("Pass the path to the .env file");
-const line = readFileSync(envPath, "utf8").split(/\r?\n/).find((l) => l.startsWith("ANTHROPIC_API_KEY="));
-process.env.ANTHROPIC_API_KEY = line.slice("ANTHROPIC_API_KEY=".length).trim().replace(/^["']|["']$/g, "");
+const line = readFileSync(envPath, "utf8").split(/\r?\n/).find((l) => l.startsWith("GEMINI_API_KEY="));
+if (!line) throw new Error("No GEMINI_API_KEY= line in that .env file");
+process.env.GEMINI_API_KEY = line.slice("GEMINI_API_KEY=".length).trim().replace(/^["']|["']$/g, "");
 
 const { default: handler } = await import("../api/chat.js");
 
@@ -22,9 +23,8 @@ function call(body, ip = "10.0.0.1", method = "POST") {
   });
 }
 
-// Price per million tokens (Haiku 5.5): input 0.10, output 0.50; cache write 1.25x input, cache read 0.1x input.
-const cost = (u) =>
-  ((u.input_tokens || 0) * 0.10 + (u.cache_creation_input_tokens || 0) * 0.125 + (u.cache_read_input_tokens || 0) * 0.01 + (u.output_tokens || 0) * 0.50) / 1e6;
+// Gemini free tier: no charge. Kept so the reports still show 0.
+const cost = () => 0;
 
 // --- 1. Flow checks (all rejected before any model call) ---
 assert.equal((await call({}, "10.0.0.9", "GET")).status, 405);
@@ -80,7 +80,7 @@ console.log(`wrong answer flagged: ${flagged}; dashes absent: ${noDashes}; cost 
 
 writeFileSync(
   "tests/TEST_transcript.md",
-  `# TEST ONLY: local website test (not a deliverable)\n\nRun with \`node tests/run-local.mjs\` against \`api/chat.js\` and the real model (claude-haiku-5-5) on ${new Date().toISOString()}. Answers are scripted; answer 1 is deliberately wrong.\n\n` +
+  `# TEST ONLY: local website test (not a deliverable)\n\nRun with \`node tests/run-local.mjs\` against \`api/chat.js\` and the real model (Gemini free tier) on ${new Date().toISOString()}. Answers are scripted; answer 1 is deliberately wrong.\n\n` +
     transcript.map(([h, t]) => `## ${h}\n\n${t}\n`).join("\n") +
     `\n## Feedback\n\n${feedback}\n\n---\n\n- Wrong answer flagged under "Incorrect points": ${flagged ? "yes" : "NO"}\n- Fourth model turn refused (turn cap): yes\n- Cost of this run: USD ${total.toFixed(6)}\n`
 );

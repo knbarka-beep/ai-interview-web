@@ -1,11 +1,13 @@
-// Vercel serverless function: the only place the Anthropic key is used.
+// Vercel serverless function: the only place the Gemini key is used.
+// Runs on the Gemini API free tier (key from a Google project with no billing account), so live traffic costs nothing.
 // Flow (stateless, signed): history [] -> question 1; [q1, a1] -> question 2; [q1, a1, q2, a2] -> feedback.
-import Anthropic from "@anthropic-ai/sdk";
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { KNOWLEDGE } from "../lib/knowledge.js";
 
-const MODEL = "claude-haiku-5-5";
-const MAX_TOKENS = 700;
+// Tried in order; the next one is used when a model is overloaded, rate-limited or retired.
+const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-latest"];
+const MAX_TOKENS = 2048; // includes any thinking tokens; answer length is controlled by the prompt
+const CALL_TIMEOUT_MS = 25_000;
 const MAX_ANSWER_CHARS = 1500;
 const MAX_TURNS = 3; // model calls per interview
 const STARTS_PER_HOUR = 5; // new interviews per IP per hour
@@ -35,13 +37,13 @@ Be accurate and fair: only mark a statement incorrect if the knowledge base cont
 ${KNOWLEDGE}
 </knowledge_base>`;
 
-const client = new Anthropic(); // reads ANTHROPIC_API_KEY from the environment
+const API_KEY = () => process.env.GEMINI_API_KEY;
 
 // ponytail: in-memory state is per serverless instance and resets on cold start; use a shared store (e.g. Vercel KV) if abuse becomes real.
 const ipLog = new Map(); // ip -> { starts: [timestamps], reqs: [timestamps] }
 const turnsUsed = new Map(); // interviewId -> model calls made
 
-const secret = () => createHash("sha256").update(`interview-sig:${process.env.ANTHROPIC_API_KEY}`).digest();
+const secret = () => createHash("sha256").update(`interview-sig:${API_KEY()}`).digest();
 const sign = (id, history) => createHmac("sha256", secret()).update(JSON.stringify([id, history])).digest("hex");
 const validSig = (id, history, sig) => {
   const expected = Buffer.from(sign(id, history), "hex");
@@ -95,7 +97,7 @@ const fail = (res, status, error) => res.status(status).json({ error });
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return fail(res, 405, "Please use the Start button to begin an interview.");
-  if (!process.env.ANTHROPIC_API_KEY) return fail(res, 500, "The interviewer is not configured yet. Please try again later.");
+  if (!API_KEY()) return fail(res, 500, "The interviewer is not configured yet. Please try again later.");
 
   const body = typeof req.body === "string" ? safeParse(req.body) : req.body || {};
   const history = body.history;
@@ -130,17 +132,8 @@ export default async function handler(req, res) {
   turnsUsed.set(id, used + 1);
 
   try {
-    const msg = await client.messages.create({
-      model: MODEL,
-      max_tokens: MAX_TOKENS,
-      thinking: { type: "disabled" },
-      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
-      messages: buildMessages(history),
-    });
-    let text = msg.content
-      .filter((b) => b.type === "text")
-      .map((b) => b.text)
-      .join("")
+    const { text: raw, usage, model } = await callGemini(buildMessages(history));
+    let text = raw
       .replace(/\s*[\u2013\u2014]\s*/g, ", ") // house style: no en or em dashes
       .trim();
     const phase = history.length === 4 ? "feedback" : "question";
@@ -152,20 +145,66 @@ export default async function handler(req, res) {
     if (!text) return fail(res, 502, "The interviewer did not reply. Please try again.");
 
     const newHistory = [...history, text];
-    console.log(JSON.stringify({ id, phase, usage: msg.usage }));
+    console.log(JSON.stringify({ id, phase, model, usage }));
     return res.status(200).json({
       interviewId: id,
       phase,
       text,
       sig: phase === "question" ? sign(id, newHistory) : undefined,
-      usage: msg.usage,
+      model,
+      usage,
     });
   } catch (err) {
     turnsUsed.set(id, used); // a failed call does not use up a turn
-    console.error("anthropic error", err?.status, err?.message);
-    const busy = err?.status === 429 || err?.status === 529;
+    console.error("gemini error", err?.status, err?.message);
+    const busy = err?.status === 429 || err?.status === 503;
     return fail(res, 503, busy ? "The interviewer is busy right now. Please try again in a minute." : "Something went wrong on our side. Please try again.");
   }
+}
+
+// Calls the Gemini REST API, falling back through MODELS on overload, rate limit or a retired model.
+async function callGemini(messages) {
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: SYSTEM }] },
+    contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+    generationConfig: { maxOutputTokens: MAX_TOKENS },
+  });
+  let lastErr;
+  for (const model of MODELS) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": API_KEY() },
+        body,
+        signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const e = new Error(data?.error?.message || `HTTP ${r.status}`);
+        e.status = r.status;
+        throw e;
+      }
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const text = parts.filter((p) => !p.thought && typeof p.text === "string").map((p) => p.text).join("");
+      if (!text.trim()) {
+        const e = new Error(`empty reply (finishReason ${data?.candidates?.[0]?.finishReason || "none"})`);
+        e.status = 502;
+        throw e;
+      }
+      const u = data.usageMetadata || {};
+      return {
+        text,
+        model,
+        usage: { input_tokens: u.promptTokenCount || 0, output_tokens: u.candidatesTokenCount || 0, thinking_tokens: u.thoughtsTokenCount || 0 },
+      };
+    } catch (err) {
+      lastErr = err;
+      const retryable = [404, 429, 500, 502, 503, 504].includes(err?.status) || err?.name === "TimeoutError";
+      console.error("gemini model failed", model, err?.status, err?.message);
+      if (!retryable) throw err;
+    }
+  }
+  throw lastErr;
 }
 
 function safeParse(s) {

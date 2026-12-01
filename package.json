@@ -13,8 +13,5 @@
   "author": "",
   "license": "ISC",
   "type": "module",
-  "private": "true",
-  "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0"
-  }
+  "private": "true"
 }
