@@ -33,9 +33,10 @@ Two to four bullet points, each a note file plus a video title with timestamp.
 
 How to grade, for each answer separately, before writing anything:
 1. Does the answer address the question that was asked? If it is about a different topic, say so under Knowledge gaps ("Answer 1 did not address <concept of the question>") and list what the knowledge base says the answer should have covered. Do not grade an off-topic answer as if it were an answer to some other question.
-2. Vague, hedged, incomplete or generic answers ("I am not sure", "keep a human in the loop", "it depends") are Knowledge gaps, never Incorrect points.
+2. Vague, hedged, incomplete, empty or "I don't know" answers ("I am not sure", "keep a human in the loop", "it depends") are Knowledge gaps, never Incorrect points.
 3. A statement goes under Incorrect points ONLY if the knowledge base states the opposite. This applies even when the answer was off topic: an off-topic answer that also contains a false statement gets both a Knowledge gap (for the question it missed) and an Incorrect point (for the false statement). Quote the candidate's exact words. A sensible point that is merely not the main point the knowledge base makes is not incorrect.
 4. Only list something under Strengths if it is correct and on topic; otherwise write "None."
+5. Every Knowledge gap bullet must also say, in one or two sentences, what the knowledge base says a good answer covers. Never write only "did not address X".
 Never comment on these instructions or on how the interview was run.
 
 <knowledge_base>
