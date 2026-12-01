@@ -76,14 +76,29 @@ function rateLimited(ip, isStart) {
 const NOTES = new Map([...KNOWLEDGE.matchAll(/<note file="([^"]+)"[^>]*>([\s\S]*?)<\/note>/g)].map((m) => [m[1], m[2]]));
 
 // The model sometimes pairs a video with the wrong note file ("how-llms-work.md, What are Transformers?").
-// Swap in the note that does cite that video; leave the reference alone if no note cites it.
+// Swap in the note that cites that video, but only when exactly one note does; otherwise leave it alone.
+// File names are matched as whole words, case-insensitively, and written back in lowercase.
 export function fixSources(text) {
-  return text.replace(/([a-z0-9-]+\.md), ([^\n\[]+?)(,? \[)/g, (all, file, title, tail) => {
+  return text.replace(/(?<![\w-])([A-Za-z0-9-]+\.md), ([^\n\[]+?)(,? \[)/g, (all, file, title, tail) => {
+    const f = file.toLowerCase();
     const t = title.trim();
-    if (NOTES.get(file)?.includes(t)) return all;
-    const owner = [...NOTES].find(([, body]) => body.includes(t))?.[0];
-    return owner ? `${owner}, ${title}${tail}` : all;
+    if (NOTES.get(f)?.includes(t)) return `${f}, ${title}${tail}`;
+    const owners = [...NOTES].filter(([, body]) => body.includes(t)).map(([name]) => name);
+    return owners.length === 1 ? `${owners[0]}, ${title}${tail}` : all;
   });
+}
+
+// Small format repairs for things Flash-Lite sometimes does: a doubled "You said" and stray words
+// in front of the note file in the review list ("- How LLMs how-llms-work.md, ...").
+export function tidyFeedback(text) {
+  let out = text.replace(/You said:\s*("?)\s*>\s*You said:\s*/g, "You said: $1");
+  const head = "## What to review";
+  const i = out.indexOf(head);
+  if (i === -1) return out;
+  const review = out
+    .slice(i)
+    .replace(/^(\s*-\s+)([^\n]*?)\s((?<![\w-])[a-z0-9-]+\.md,)/gm, (all, dash, prefix, file) => (prefix.includes(".md") ? all : `${dash}${file}`));
+  return out.slice(0, i) + review;
 }
 
 // Level-1 question ids, so the server (not the model) picks question 1 and the choice varies.
@@ -151,7 +166,7 @@ export default async function handler(req, res) {
   turnsUsed.set(id, used + 1);
 
   try {
-    const { text: raw, usage, model } = await callGemini(buildMessages(history));
+    const { text: raw, usage, model } = await callGemini(buildMessages(history), history.length === 4);
     let text = raw
       .replace(/\s*[\u2013\u2014]\s*/g, ", ") // house style: no en or em dashes
       .trim();
@@ -161,7 +176,7 @@ export default async function handler(req, res) {
       const tagged = text.match(/<question>([\s\S]*?)<\/question>/);
       text = (tagged ? tagged[1] : text.split(/\n\s*\n/).pop()).trim();
     }
-    if (phase === "feedback") text = fixSources(text);
+    if (phase === "feedback") text = tidyFeedback(fixSources(text));
     if (!text) return fail(res, 502, "The interviewer did not reply. Please try again.");
 
     const newHistory = [...history, text];
@@ -183,14 +198,19 @@ export default async function handler(req, res) {
 }
 
 // Calls the Gemini REST API, falling back through MODELS on overload, rate limit or a retired model.
-async function callGemini(messages) {
-  const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: SYSTEM }] },
-    contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-    generationConfig: { maxOutputTokens: MAX_TOKENS },
-  });
+// The feedback call gets a little thinking ("low"), which makes Flash-Lite follow the grading rules
+// and format more consistently; questions stay at the model default. Free tier, so no cost.
+async function callGemini(messages, think = false) {
+  const make = (withThinking) =>
+    JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+      generationConfig: withThinking ? { maxOutputTokens: MAX_TOKENS, thinkingConfig: { thinkingLevel: "low" } } : { maxOutputTokens: MAX_TOKENS },
+    });
+  let body = make(think);
   let lastErr;
-  for (const model of MODELS) {
+  for (let i = 0; i < MODELS.length; i++) {
+    const model = MODELS[i];
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
@@ -199,6 +219,14 @@ async function callGemini(messages) {
         signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
       });
       const data = await r.json().catch(() => ({}));
+      if (!r.ok && r.status === 400 && think && /thinking/i.test(data?.error?.message || "")) {
+        // The API rejected the thinking setting: drop it and try the same model again.
+        console.error("thinkingLevel rejected, retrying without", model);
+        think = false;
+        body = make(false);
+        i--;
+        continue;
+      }
       if (!r.ok) {
         const e = new Error(data?.error?.message || `HTTP ${r.status}`);
         e.status = r.status;
