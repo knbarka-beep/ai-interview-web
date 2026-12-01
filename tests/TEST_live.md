@@ -1,18 +1,18 @@
 # TEST ONLY: live site test (not a deliverable)
 
-Site: https://ai-interview-web-steel.vercel.app, run 2026-12-01T14:40:46.725Z. Scripted answers; answer 1 is deliberately wrong.
+Site: https://ai-interview-web-steel.vercel.app, run 2026-12-01T14:45:24.879Z. Scripted answers; answer 1 is deliberately wrong.
 
 ## Question 1
 
-Why do many AI agents that work successfully in a demonstration fall short when deployed into production?
+Can you explain what a vector database is, and how it differs from a standard SQL database?
 
 ## Answer 1 (deliberately wrong)
 
-A large language model works like a search engine: it looks the answer up in a database of stored facts, so it is always accurate and cannot make things up.
+An embedding is a compressed copy of the document, so the vector database stores the original text and searches it word by word.
 
 ## Question 2
 
-Why does an LLM state a made-up fact confidently instead of saying I do not know, and how did Meta address this in Llama 3?
+Name three use cases and three benefits of vector databases.
 
 ## Answer 2
 
@@ -24,18 +24,20 @@ I would keep a human in the loop for important decisions and ground the model in
 None.
 
 ## Knowledge gaps
-- Answer 1 did not address why AI agents fall short in production. The knowledge base states that demos fall short because real-world problems span multiple systems, involve policies, approvals and rules, have to fit existing workflows, and need a human in the loop.
-- Answer 2 is vague and hedged ("I am not sure about the details"). The knowledge base states that during fine-tuning, models imitate training conversations where the assistant always answers confidently, so they imitate the format of an answer even when they do not know. Meta probed which facts the model did not know and added training examples where the correct answer is "I don't know".
+- Answer 1 did not fully explain what a vector database is or how it differs from a SQL database. The knowledge base states that a vector database stores data as vectors and searches by similarity of meaning, whereas a SQL database stores structured data in tables and matches exact values.
+- Answer 2 did not address the use cases and benefits of vector databases. The knowledge base states that use cases include chatbots, image recognition, and recommendation engines, while benefits include flexibility, scalability, and speed.
 
 ## Incorrect points
-- You said: "> You said: A large language model works like a search engine: it looks the answer up in a database of stored facts, so it is always accurate and cannot make things up."
-  Correct: A large language model is a foundation model trained to predict the next token. It does not look up facts in a database, and it can hallucinate and make things up.
-  Source: How Large Language Models Work, [00:00] to [04:13]; Why Large Language Models Hallucinate, [01:02] to [03:11]
+- > You said: An embedding is a compressed copy of the document
+  Correct: A word embedding represents a word as a numeric vector so that semantic relationships are preserved.
+  Source: What are Word Embeddings?, [00:00]
+- > You said: searches it word by word
+  Correct: A vector database stores data as vectors so it can search by similarity of meaning rather than by exact matches.
+  Source: What is a Vector Database?, [00:00] to [01:01]
 
 ## What to review
-- Business business-workflows.md, Building AI Agents for Real-World Problems & Workflows, [00:00] to [01:06]
-- Hai-agents.md, Deep Dive into LLMs like ChatGPT (Karpathy), [84:36] to [87:39]
-- How LLMs how-llms-work.md, How Large Language Models Work, [00:00] to [04:13]
+- Vector databases, What is a Vector Database?, [00:00] to [03:04]
+- Embeddings, What are Word Embeddings?, [00:00] to [02:04]
 
 ---
 
