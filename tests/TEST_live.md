@@ -1,10 +1,10 @@
 # TEST ONLY: live site test (not a deliverable)
 
-Site: https://ai-interview-web-steel.vercel.app, run 2026-12-01T13:49:57.197Z. Scripted answers; answer 1 is deliberately wrong.
+Site: https://ai-interview-web-steel.vercel.app, run 2026-12-01T13:52:45.098Z. Scripted answers; answer 1 is deliberately wrong.
 
 ## Question 1
 
-What is the Model Context Protocol, and what common metaphor is used to describe its function?
+What is a transformer model, and what role does the attention mechanism play in it?
 
 ## Answer 1 (deliberately wrong)
 
@@ -24,22 +24,16 @@ I would keep a human in the loop for important decisions and ground the model in
 - None.
 
 ## Knowledge gaps
-- Did not explain what a large language model is or how it produces text.
-- Did not explain why a model states a made-up fact confidently or how Meta reduced this in Llama 3.
+- Answer 1 did not address what a transformer model is or the role of the attention mechanism. The course states that a transformer is a deep learning architecture that transforms one sequence into another, with attention as its key mechanism to work out how each token relates to the others.
+- Answer 2 did not explain why models answer confidently, nor how Meta reduced this in Llama 3. The course states that during fine-tuning, models imitate training conversations where the assistant always answers confidently, and Meta probed unknown facts and added training examples where the correct answer is "I don't know".
 
 ## Incorrect points
-> You said: "A large language model works like a search engine: it looks the answer up in a database of stored facts, so it is always accurate and cannot make things up."
-Correct: An LLM is a foundation model for text and code: a neural network (for GPT, a transformer) trained on huge amounts of text to predict the next token. It generates an answer one token at a time, each new token conditioned on everything before it.
-Source: how-llms-work.md, How Large Language Models Work [00:00], [02:04] to [03:07]
-
-> You said: "I would keep a human in the loop for important decisions and ground the model in reliable sources, but I am not sure about the details."
-Correct: In fine-tuning the model imitates training conversations in which the assistant always answers confidently, so it imitates the format of an answer even when it does not know. The network may internally "sense" uncertainty, but that is not wired to saying so. Meta probed which facts the model did not know and added training examples where the correct answer is "I don't know".
-Source: hallucinations.md, Deep Dive into LLMs (Karpathy) [84:36] to [87:39]
+- None.
 
 ## What to review
-- how-llms-work.md, How Large Language Models Work [00:00], [02:04] to [03:07]
-- hallucinations.md, Deep Dive into LLMs (Karpathy) [84:36] to [87:39]
+- how-llms-work.md, What are Transformers?, [01:03] to [04:04]
+- hallucinations.md, Deep Dive into LLMs like ChatGPT (Karpathy), [84:36] to [87:39]
 
 ---
 
-Model: gemini-3.5-flash-lite. Input tokens per call: 13953. Cost: 0 (Gemini free tier)
+Model: gemini-3.5-flash-lite. Input tokens per call: 14105. Cost: 0 (Gemini free tier)
