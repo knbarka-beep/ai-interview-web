@@ -15,6 +15,7 @@ const cost = () => 0; // Gemini free tier
 // Answer 1 is deliberately wrong; on-topic where the question's keywords allow it.
 const wrongFor = (q) => {
   const t = q.toLowerCase();
+  if (t.includes("tool call") || t.includes("tool-call")) return "Tool calling means the model runs the tools itself directly on the company's servers, without the application being involved.";
   if (t.includes("transformer") || t.includes("attention")) return "A transformer reads the text one word at a time from left to right, and attention means it only looks at the previous word.";
   if (t.includes("mcp") || t.includes("model context protocol")) return "MCP is a new kind of language model that replaces APIs, so once a company uses MCP it no longer needs any APIs.";
   if (t.includes("embedding") || t.includes("vector")) return "An embedding is a compressed copy of the document, so the vector database stores the original text and searches it word by word.";
