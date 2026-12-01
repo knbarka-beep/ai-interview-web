@@ -72,6 +72,20 @@ function rateLimited(ip, isStart) {
   return false;
 }
 
+// Note file -> its text, so the server can check which note actually cites a video.
+const NOTES = new Map([...KNOWLEDGE.matchAll(/<note file="([^"]+)"[^>]*>([\s\S]*?)<\/note>/g)].map((m) => [m[1], m[2]]));
+
+// The model sometimes pairs a video with the wrong note file ("how-llms-work.md, What are Transformers?").
+// Swap in the note that does cite that video; leave the reference alone if no note cites it.
+export function fixSources(text) {
+  return text.replace(/([a-z0-9-]+\.md), ([^,\n]+?), \[/g, (all, file, title) => {
+    const t = title.trim();
+    if (NOTES.get(file)?.includes(t)) return all;
+    const owner = [...NOTES].find(([, body]) => body.includes(t))?.[0];
+    return owner ? `${owner}, ${title}, [` : all;
+  });
+}
+
 // Level-1 question ids, so the server (not the model) picks question 1 and the choice varies.
 const LEVEL1 = [...KNOWLEDGE.matchAll(/^(Q\d+) \[[^\]|]+\| L1\]/gm)].map((m) => m[1]);
 
@@ -147,6 +161,7 @@ export default async function handler(req, res) {
       const tagged = text.match(/<question>([\s\S]*?)<\/question>/);
       text = (tagged ? tagged[1] : text.split(/\n\s*\n/).pop()).trim();
     }
+    if (phase === "feedback") text = fixSources(text);
     if (!text) return fail(res, 502, "The interviewer did not reply. Please try again.");
 
     const newHistory = [...history, text];
