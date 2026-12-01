@@ -1,10 +1,10 @@
 # TEST ONLY: live site test (not a deliverable)
 
-Site: https://ai-interview-web-steel.vercel.app, run 2026-11-26T22:29:32.124Z. Scripted answers; answer 1 is deliberately wrong.
+Site: https://ai-interview-web-steel.vercel.app, run 2026-12-01T13:49:57.197Z. Scripted answers; answer 1 is deliberately wrong.
 
 ## Question 1
 
-What is a parameter, and what does the "large" in large language model refer to?
+What is the Model Context Protocol, and what common metaphor is used to describe its function?
 
 ## Answer 1 (deliberately wrong)
 
@@ -12,7 +12,7 @@ A large language model works like a search engine: it looks the answer up in a d
 
 ## Question 2
 
-Give one reason why an LLM can produce wrong answers even when it appears confident, and explain what causes this.
+Why does a model state a made-up fact confidently instead of saying I don't know, and how did Meta reduce this for Llama 3?
 
 ## Answer 2
 
@@ -21,23 +21,25 @@ I would keep a human in the loop for important decisions and ground the model in
 ## Feedback
 
 ## Strengths
-- Q2: You mention keeping a human in the loop for important decisions, a sensible safeguard.
-- Q2: You mention grounding the model in reliable sources, which is a real mitigation.
+- None.
 
 ## Knowledge gaps
-- Q1: You did not address what a parameter is or what "large" refers to. The question asked about parameters and the size of the model, and your answer described a search engine instead.
-- Q2: You did not explain why an LLM gives wrong answers or what causes this. Causes such as data quality, the generation method and unclear input were not covered.
+- Did not explain what a large language model is or how it produces text.
+- Did not explain why a model states a made-up fact confidently or how Meta reduced this in Llama 3.
 
 ## Incorrect points
 > You said: "A large language model works like a search engine: it looks the answer up in a database of stored facts, so it is always accurate and cannot make things up."
-Correct: The course material describes an LLM as a neural network trained on a very large text corpus to predict the next token. It does not look answers up in a database, and it can produce hallucinations, which are plausible-sounding but wrong or invented outputs.
-Source: how-llms-work.md (How Large Language Models Work, [00:00] to [04:13]); why-large-language-models-hallucinate, [00:00] to [01:02]
+Correct: An LLM is a foundation model for text and code: a neural network (for GPT, a transformer) trained on huge amounts of text to predict the next token. It generates an answer one token at a time, each new token conditioned on everything before it.
+Source: how-llms-work.md, How Large Language Models Work [00:00], [02:04] to [03:07]
+
+> You said: "I would keep a human in the loop for important decisions and ground the model in reliable sources, but I am not sure about the details."
+Correct: In fine-tuning the model imitates training conversations in which the assistant always answers confidently, so it imitates the format of an answer even when it does not know. The network may internally "sense" uncertainty, but that is not wired to saying so. Meta probed which facts the model did not know and added training examples where the correct answer is "I don't know".
+Source: hallucinations.md, Deep Dive into LLMs (Karpathy) [84:36] to [87:39]
 
 ## What to review
-- how-llms-work.md: How Large Language Models Work, [00:00] to [04:13]
-- hallucinations.md: Why Large Language Models Hallucinate, [01:02] to [05:18]
-- how-llms-work.md: Deep Dive into LLMs like ChatGPT (Karpathy), [01:02]
+- how-llms-work.md, How Large Language Models Work [00:00], [02:04] to [03:07]
+- hallucinations.md, Deep Dive into LLMs (Karpathy) [84:36] to [87:39]
 
 ---
 
-System prompt tokens (cache): 18853. Cost of this run: USD 0.003060
+Model: gemini-3.5-flash-lite. Input tokens per call: 13953. Cost: 0 (Gemini free tier)
