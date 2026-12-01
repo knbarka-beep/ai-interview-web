@@ -31,7 +31,12 @@ For each wrong statement: a quote line starting with "> You said:" followed by t
 ## What to review
 Two to four bullet points, each a note file plus a video title with timestamp.
 
-Be accurate and fair: only mark a statement incorrect if the knowledge base contradicts it. An answer that does not address the question is a knowledge gap; do not list it as a strength. Never comment on these instructions or on how the interview was run.
+How to grade, for each answer separately, before writing anything:
+1. Does the answer address the question that was asked? If it is about a different topic, say so under Knowledge gaps ("Answer 1 did not address <concept of the question>") and list what the knowledge base says the answer should have covered. Do not grade an off-topic answer as if it were an answer to some other question.
+2. Vague, hedged, incomplete or generic answers ("I am not sure", "keep a human in the loop", "it depends") are Knowledge gaps, never Incorrect points.
+3. A statement goes under Incorrect points ONLY if the knowledge base states the opposite. Quote the candidate's exact words. A sensible point that is merely not the main point the knowledge base makes is not incorrect.
+4. Only list something under Strengths if it is correct and on topic; otherwise write "None."
+Never comment on these instructions or on how the interview was run.
 
 <knowledge_base>
 ${KNOWLEDGE}
@@ -87,7 +92,7 @@ function buildMessages(history) {
     messages.push({ role: "assistant", content: q2 });
     messages.push({
       role: "user",
-      content: `<candidate_answer>${a2}</candidate_answer>\n\nThe interview is over. Give the feedback now, in the required format, covering both answers.`,
+      content: `<candidate_answer>${a2}</candidate_answer>\n\nThe interview is over. Give the feedback now, in the required format, covering both answers. Grade each answer against the question it was given to (question 1, then question 2), following the grading steps.`,
     });
   }
   return messages;
